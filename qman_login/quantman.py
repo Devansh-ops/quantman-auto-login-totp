@@ -7,18 +7,32 @@ def open_quantman(browser: Browser, url: str) -> Page:
     page.goto(url, timeout=60_000, wait_until="domcontentloaded")
     return page  # caller: page.context.close()
 
-def click_broker_and_get_auth_page(page: Page, broker_selector: str) -> Page:
-    # If a popup opens, use it; otherwise remain inline
-    with page.expect_popup() as maybe_popup:
-        page.locator(broker_selector).first.click(timeout=10_000)
-    try:
-        return maybe_popup.value
-    except Exception:
-        return page
+def select_broker(page: Page, broker_value: str, visible_name: str | None = None) -> None:
+    """
+    Opens the broker dropdown and selects an item by `a[value="<broker_value>"]`
+    with a fallback to link/text match (e.g., 'Flattrade').
+    """
+    # open dropdown
+    page.locator("#brokerDropdownMenuButton").first.click(timeout=10_000)
+    # primary: by value attribute in .broker-options
+    option = page.locator(f'.broker-options a[value="{broker_value.lower()}"]').first
+    if option.count():
+        option.click()
+        return
+    # fallback: by visible text (case-insensitive)
+    if visible_name:
+        page.locator(".broker-options a.dropdown-item", has_text=visible_name).first.click()
+        return
+    # last resort: any anchor with that text
+    page.get_by_role("button", name=broker_value).first.click()
+
+def click_login_with_broker(page: Page) -> None:
+    # button with text "Login with broker"
+    page.get_by_role("button", name=lambda s: "login with broker" in s.lower()).first.click()
 
 def wait_until_back_to_quantman(any_page: Page, timeout_ms: int = 20_000) -> None:
     any_page.wait_for_timeout(500)
-    deadline = any_page.context._impl_obj._loop.time() + (timeout_ms/1000)
+    deadline = any_page.context._impl_obj._loop.time() + (timeout_ms / 1000)
     while any_page.context._impl_obj._loop.time() < deadline:
         for ctx in any_page.context.browser.contexts:
             for p in ctx.pages:
