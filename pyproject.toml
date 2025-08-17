@@ -1,0 +1,18 @@
+[project]
+name = "quantman-auto-login-totp"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "playwright>=1.54.0",
+    "pydantic-settings>=2.10.1",
+    "pyotp>=2.9.0",
+    "rich>=14.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.1",
+    "ruff>=0.12.9",
+]

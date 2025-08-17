@@ -1,1 +1,1 @@
-"# quantman-auto-login-totp" 
+# quantman-auto-login-totp
