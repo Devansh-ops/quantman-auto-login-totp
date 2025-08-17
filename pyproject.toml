@@ -16,3 +16,10 @@ dev = [
     "pytest>=8.4.1",
     "ruff>=0.12.9",
 ]
+
+[project.scripts]
+qman-login = "qman_login.cli:main"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
