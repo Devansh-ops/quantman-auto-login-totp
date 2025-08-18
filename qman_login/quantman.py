@@ -1,4 +1,5 @@
 from __future__ import annotations
+import re
 from playwright.sync_api import Browser, Page
 
 def open_quantman(browser: Browser, url: str) -> Page:
@@ -27,8 +28,12 @@ def select_broker(page: Page, broker_value: str, visible_name: str | None = None
     page.get_by_role("button", name=broker_value).first.click()
 
 def click_login_with_broker(page: Page) -> None:
-    # button with text "Login with broker"
-    page.get_by_role("button", name=lambda s: "login with broker" in s.lower()).first.click()
+    # BEFORE (buggy): passed a lambda, Playwright tries to .replace() it → crash
+    # page.get_by_role("button", name=lambda s: "login with broker" in s.lower()).first.click()
+
+    # AFTER: use a case-insensitive regex or an exact string if you prefer
+    btn = page.get_by_role("button", name=re.compile(r"login with broker", re.I)).first
+    btn.click()
 
 def wait_until_back_to_quantman(any_page: Page, timeout_ms: int = 20_000) -> None:
     any_page.wait_for_timeout(500)
