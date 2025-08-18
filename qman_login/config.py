@@ -4,6 +4,10 @@ from dataclasses import dataclass
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
 
+# NEW: load .env into real environment so os.getenv works for generic/per-broker keys
+from dotenv import load_dotenv
+load_dotenv(dotenv_path=".env", override=False)
+
 _TRUE = {"1", "true", "yes", "on", "y", "t"}
 
 def _parse_bool(val: str | None, default: bool = False) -> bool:
@@ -20,18 +24,16 @@ class BrokerCreds:
     TOTP_ENABLED: bool
 
 class Settings(BaseSettings):
-    # allow extra keys from .env so we can read <BROKER>_USER etc
+    # leave extra="allow" or "ignore" — we now read undeclared keys via os.getenv
     model_config = SettingsConfigDict(env_file=".env", env_prefix="", extra="allow")
 
     QUANTMAN_SIGN_IN_URL: str
     HEADLESS: bool = Field(default=True)
-
-    # Keep as string (comma-separated) or JSON; we'll handle both
-    BROKERS: str = Field(default="FLATTRADE", description="Comma-separated broker names or JSON list")
+    BROKERS: str = Field(default="FLATTRADE", description="Comma-separated or JSON list")
 
     def normalized_brokers(self) -> list[str]:
         raw = self.BROKERS
-        if isinstance(raw, str) and raw.strip().startswith("["):  # JSON list in .env
+        if isinstance(raw, str) and raw.strip().startswith("["):
             import json
             try:
                 arr = json.loads(raw)
@@ -41,8 +43,6 @@ class Settings(BaseSettings):
         return [v.strip().upper() for v in str(raw).split(",") if v.strip()]
 
     def _read(self, key: str) -> str | None:
-        # Prefer value from settings (loaded from .env even if not declared),
-        # else fallback to real environment variables.
         v = getattr(self, key, None)
         if v is not None:
             return str(v)
