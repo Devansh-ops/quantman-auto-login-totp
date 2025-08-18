@@ -1,7 +1,6 @@
 from __future__ import annotations
 import os
 from dataclasses import dataclass
-from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
 
@@ -21,46 +20,51 @@ class BrokerCreds:
     TOTP_ENABLED: bool
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_prefix="", extra="ignore")
+    # allow extra keys from .env so we can read <BROKER>_USER etc
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="", extra="allow")
 
-    # Core
     QUANTMAN_SIGN_IN_URL: str
-    HEADLESS: bool = Field(default=True, description="Run browser headless in CI")
-    BROKERS: List[str] = Field(default_factory=lambda: ["FLATTRADE"])
+    HEADLESS: bool = Field(default=True)
+
+    # Keep as string (comma-separated) or JSON; we'll handle both
+    BROKERS: str = Field(default="FLATTRADE", description="Comma-separated broker names or JSON list")
 
     def normalized_brokers(self) -> list[str]:
-        vals = self.BROKERS if isinstance(self.BROKERS, list) else str(self.BROKERS).split(",")
-        return [v.strip().upper() for v in vals if v.strip()]
+        raw = self.BROKERS
+        if isinstance(raw, str) and raw.strip().startswith("["):  # JSON list in .env
+            import json
+            try:
+                arr = json.loads(raw)
+                return [str(v).strip().upper() for v in arr if str(v).strip()]
+            except Exception:
+                pass
+        return [v.strip().upper() for v in str(raw).split(",") if v.strip()]
+
+    def _read(self, key: str) -> str | None:
+        # Prefer value from settings (loaded from .env even if not declared),
+        # else fallback to real environment variables.
+        v = getattr(self, key, None)
+        if v is not None:
+            return str(v)
+        return os.getenv(key)
 
     def get_creds(self, broker_name: str) -> BrokerCreds:
-        """
-        Precedence:
-        1) <BROKER>_USER / _PASSWORD / _PIN / _TOTP_SECRET / _TOTP_ENABLED
-        2) If only ONE broker is selected, fall back to generic USER / PASSWORD / PIN / TOTP_*
-        3) Default TOTP_ENABLED: True if a TOTP_SECRET is present, else False
-        """
         b = broker_name.upper()
         only_one = len(self.normalized_brokers()) == 1
 
-        def g(key: str) -> str | None:
-            return os.getenv(key)
+        user = self._read(f"{b}_USER")
+        pwd = self._read(f"{b}_PASSWORD")
+        pin = self._read(f"{b}_PIN")
+        totp_secret = self._read(f"{b}_TOTP_SECRET")
+        totp_enabled_env = self._read(f"{b}_TOTP_ENABLED")
 
-        # Per-broker overrides
-        user = g(f"{b}_USER")
-        pwd = g(f"{b}_PASSWORD")
-        pin = g(f"{b}_PIN")
-        totp_secret = g(f"{b}_TOTP_SECRET")
-        totp_enabled_env = g(f"{b}_TOTP_ENABLED")
-
-        # Generic fallbacks (only when running a single broker)
         if only_one:
-            user = user or g("USER")
-            pwd = pwd or g("PASSWORD")
-            pin = pin or g("PIN")
-            totp_secret = totp_secret or g("TOTP_SECRET")
-            totp_enabled_env = totp_enabled_env or g("TOTP_ENABLED")
+            user = user or self._read("USER")
+            pwd = pwd or self._read("PASSWORD")
+            pin = pin or self._read("PIN")
+            totp_secret = totp_secret or self._read("TOTP_SECRET")
+            totp_enabled_env = totp_enabled_env or self._read("TOTP_ENABLED")
 
-        # Auto-default TOTP_ENABLED based on presence of secret
         totp_enabled = _parse_bool(totp_enabled_env, default=bool(totp_secret))
 
         return BrokerCreds(
