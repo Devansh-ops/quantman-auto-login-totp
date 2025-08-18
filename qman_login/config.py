@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     QUANTMAN_SIGN_IN_URL: str
     HEADLESS: bool = Field(default=True)
     BROKERS: str = Field(default="FLATTRADE", description="Comma-separated or JSON list")
+    SCREENSHOT_ON_SUCCESS: bool = Field(default=False, description="Capture screenshot after successful login")
+    DEBUG_SHOTS: bool = Field(default=False, description="Take a screenshot at each step")
+    TRACE: bool = Field(default=False, description="Enable Playwright tracing (screenshot+snapshots)")
 
     def normalized_brokers(self) -> list[str]:
         raw = self.BROKERS

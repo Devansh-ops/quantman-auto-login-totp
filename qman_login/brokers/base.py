@@ -7,7 +7,10 @@ class BrokerResult:
     broker: str
     ok: bool
     error: str | None = None
-    screenshot: str | None = None
+    screenshot_error: str | None = None
+    screenshot_success: str | None = None
+    debug_shots: list[str] | None = None
+    trace_path: str | None = None
 
 class Broker(Protocol):
     name: str
