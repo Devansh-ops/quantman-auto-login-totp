@@ -16,8 +16,8 @@ A GitHub Actions workflow that uses Playwright + Python (managed by **uv**) to a
 
 Instead of embedding the full YAML here, view it directly in the repo:
 
-* [Workflow file: `.github/workflows/quantman-auto-login.yml`](.github/workflows/quantman-auto-login.yml)
-* [Runs & manual dispatch page](../../actions/workflows/quantman-auto-login.yml)
+* [Workflow file: `.github/workflows/auto.yml`](.github/workflows/auto.yml)
+* [Runs & manual dispatch page](../../actions/workflows/auto.yml)
 
 > Tip: Use the **Runs** link above to trigger `workflow_dispatch` and to inspect logs/artifacts.json" >> \$GITHUB_STEP_SUMMARY
 > cat artifacts/results.json >> \$GITHUB_STEP_SUMMARY
