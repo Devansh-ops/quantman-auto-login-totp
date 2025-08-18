@@ -123,9 +123,22 @@ class Driver:
             if settings.TRACE:
                 # save tracing from the root context
                 trace_out = stop_tracing(root, self.name)
+            
+            # Give Quantman time to settle, or wait for a specific element if provided
+            target = qm_page or root
+            try:
+                if settings.SUCCESS_READY_SELECTOR:
+                    target.wait_for_selector(
+                        settings.SUCCESS_READY_SELECTOR,
+                        timeout=settings.SUCCESS_READY_TIMEOUT_MS
+                    )
+                else:
+                    target.wait_for_timeout(settings.SUCCESS_SETTLE_MS)
+            except Exception:
+                # Non-fatal: we still proceed to screenshot
+                pass
 
             success_shot = None
-            target = qm_page or root
             if settings.SCREENSHOT_ON_SUCCESS:
                 # Prefer the detected Quantman page, fall back to the root page
                 success_shot = shooter.shot(target, "11-success-quantman")

@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     SCREENSHOT_ON_SUCCESS: bool = Field(default=False, description="Capture screenshot after successful login")
     DEBUG_SHOTS: bool = Field(default=False, description="Take a screenshot at each step")
     TRACE: bool = Field(default=False, description="Enable Playwright tracing (screenshot+snapshots)")
+    # NEW: post-success settling
+    SUCCESS_SETTLE_MS: int = Field(default=2000, description="Delay after success before screenshot")
+    SUCCESS_READY_SELECTOR: str | None = Field(default=None, description="Optional selector to wait for on Quantman page")
+    SUCCESS_READY_TIMEOUT_MS: int = Field(default=10000, description="Timeout when waiting for SUCCESS_READY_SELECTOR")
 
     def normalized_brokers(self) -> list[str]:
         raw = self.BROKERS
