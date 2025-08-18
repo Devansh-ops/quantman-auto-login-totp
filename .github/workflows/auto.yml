@@ -3,7 +3,7 @@ name: Quantman Auto Login (08:10 IST)
 on:
   schedule:
     # 08:10 IST = 02:40 UTC
-    - cron: "40 2 * * 1-5"
+    - cron: "43 3 * * 1-5"
   workflow_dispatch: {}
 
 permissions:
