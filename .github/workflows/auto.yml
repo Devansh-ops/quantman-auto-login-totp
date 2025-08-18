@@ -3,16 +3,16 @@ name: Quantman Auto Login (08:10 IST)
 on:
   schedule:
     - cron: '40 2 * * 1-5'   # 08:10 IST
-    - cron: '45 2 * * 1-5'   # backup trigger
+    - cron: '25 7 * * 1-5'   # backup trigger
   workflow_dispatch: {}
 
 permissions:
   contents: read
 
 # prevent overlap if one run is slow
-concurrency:
-  group: quantman-auto-login
-  cancel-in-progress: false
+# concurrency:
+#   group: quantman-auto-login
+#   cancel-in-progress: false
 
 jobs:
   run:
