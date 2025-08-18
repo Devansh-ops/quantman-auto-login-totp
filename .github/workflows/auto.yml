@@ -1,0 +1,109 @@
+name: Quantman Auto Login (08:10 IST)
+
+on:
+  schedule:
+    # 08:10 IST = 02:40 UTC
+    - cron: "40 2 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# prevent overlap if one run is slow
+concurrency:
+  group: quantman-auto-login
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v3
+
+      # Cache the virtualenv produced by `uv sync`
+      - name: Cache .venv
+        uses: actions/cache@v4
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-py312-${{ hashFiles('pyproject.toml', 'uv.lock') }}
+          restore-keys: |
+            venv-${{ runner.os }}-py312-
+
+      # Cache Playwright browsers (Chromium)
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-chromium-1
+          restore-keys: |
+            pw-${{ runner.os }}-chromium-
+
+      - name: Install Python deps (uv)
+        run: uv sync --frozen || uv sync
+
+      - name: Install Playwright (Chromium)
+        run: uv run playwright install --with-deps chromium
+
+      - name: Run Quantman auto login
+        env:
+          # --- Core ---
+          QUANTMAN_SIGN_IN_URL: ${{ secrets.QUANTMAN_SIGN_IN_URL }}
+          HEADLESS: "true"
+          # Single or comma-separated (your config accepts CSV or JSON list)
+          BROKERS: ${{ vars.BROKERS || 'FLATTRADE' }}
+
+          # --- Generic creds (only used if running 1 broker) ---
+          USER: ${{ secrets.USER }}
+          PASSWORD: ${{ secrets.PASSWORD }}
+          PIN: ${{ secrets.PIN }}
+          TOTP_SECRET: ${{ secrets.TOTP_SECRET }}
+          TOTP_ENABLED: ${{ secrets.TOTP_ENABLED }}
+
+          # --- Per-broker overrides (recommended) ---
+          FLATTRADE_USER: ${{ secrets.FLATTRADE_USER }}
+          FLATTRADE_PASSWORD: ${{ secrets.FLATTRADE_PASSWORD }}
+          FLATTRADE_PIN: ${{ secrets.FLATTRADE_PIN }}
+          FLATTRADE_TOTP_SECRET: ${{ secrets.FLATTRADE_TOTP_SECRET }}
+          FLATTRADE_TOTP_ENABLED: ${{ secrets.FLATTRADE_TOTP_ENABLED }}
+
+          # --- Debug / screenshots / trace knobs ---
+          SCREENSHOT_ON_SUCCESS: ${{ vars.SCREENSHOT_ON_SUCCESS || 'false' }}
+          DEBUG_SHOTS: ${{ vars.DEBUG_SHOTS || 'false' }}
+          TRACE: ${{ vars.TRACE || 'false' }}
+          SUCCESS_SETTLE_MS: ${{ vars.SUCCESS_SETTLE_MS || '2500' }}
+          SUCCESS_READY_SELECTOR: ${{ vars.SUCCESS_READY_SELECTOR }}
+          SUCCESS_READY_TIMEOUT_MS: ${{ vars.SUCCESS_READY_TIMEOUT_MS || '10000' }}
+        run: uv run -m qman_login.cli
+
+      - name: Upload artifacts (screens, traces, results.json)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quantman-artifacts-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Job summary
+        if: always()
+        run: |
+          echo "### Quantman Auto Login – run $GITHUB_RUN_NUMBER" >> $GITHUB_STEP_SUMMARY
+          if [ -f artifacts/results.json ]; then
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "\`\`\`json" >> $GITHUB_STEP_SUMMARY
+            cat artifacts/results.json >> $GITHUB_STEP_SUMMARY
+            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "_No results.json found (run may have failed before write)_" >> $GITHUB_STEP_SUMMARY
+          fi
