@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 
-prevent overlap if one run is slow
+# prevent overlap if one run is slow
 concurrency:
   group: quantman-auto-login
   cancel-in-progress: false
