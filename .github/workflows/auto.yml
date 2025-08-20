@@ -3,6 +3,8 @@ name: Quantman Auto Login (08:10 IST)
 on:
   schedule:
     - cron: '40 2 * * *'   # 08:10 IST
+    - cron: '40 1 * * *'   # backup trigger
+    - cron: '40 8 * * *'   # backup trigger
   workflow_dispatch: {}
 
 permissions:
